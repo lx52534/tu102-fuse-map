@@ -1,0 +1,131 @@
+#!/bin/busybox sh
+# /init of the TU102 fuse USB stick. Runs the same module + analyzer as tu102_fuse_dump.sh.
+/bin/busybox --install -s /bin
+export PATH=/bin:/usr/bin
+mount -t devtmpfs dev /dev; mount -t proc proc /proc; mount -t sysfs sys /sys
+echo 3 > /proc/sys/kernel/printk
+exec </dev/console >/dev/console 2>&1
+VER="$(cat /etc/tu102-version)"
+say()  { echo "$@"; }
+line() { echo "------------------------------------------------------------------------"; }
+pause_off() {
+  echo; echo "  Press any key to switch the PC off (or just turn it off)."
+  read -n 1 -s k; sync; poweroff -f; sleep 5; echo "  You can now switch the PC off."; while true; do sleep 60; done
+}
+clear
+line
+say "  TU102 fuse reader $VER  -  read-only, open source"
+say "  github.com/lx52534/tu102-fuse-map"
+line
+say "  This stick reads the factory configuration (fuses) of NVIDIA TU102 GPUs:"
+say "  RTX 2080 Ti, Titan RTX, Quadro RTX 6000/8000, CMP 50HX and others."
+say ""
+say "  * Nothing on your disks is touched. Only this USB stick is written to."
+say "  * The GPU is only read. Writing or changing fuses is impossible with this tool."
+say "  * If a GPU's register access is switched off (no driver here), it is"
+say "    switched on just for the read and switched back off afterwards."
+say "  * Turning the PC off at any moment is harmless; you would just get no file."
+line
+
+# drivers for the USB stick and the keyboard
+for m in $(cat /etc/modules.load); do insmod "/lib/modules/$m" 2>/dev/null; done
+
+# find our USB stick (FAT partition with the marker file)
+say "  Looking for the USB stick..."
+USB=""
+mkdir -p /mnt/usb
+for i in $(seq 1 30); do
+  for b in /sys/block/sd*; do
+    [ -e "$b" ] || continue
+    case "$(readlink -f $b)" in */usb*) ;; *) continue;; esac      # USB devices only
+    for d in /dev/${b##*/}[0-9] /dev/${b##*/}; do
+      [ -b "$d" ] || continue
+      if mount -t vfat -o ro "$d" /mnt/usb 2>/dev/null; then       # read-only first
+        if [ -f /mnt/usb/TU102FUSE.ID ] && mount -o remount,rw /mnt/usb; then USB="$d"; break 2; fi
+        umount /mnt/usb
+      fi
+    done
+  done
+  [ -n "$USB" ] && break
+  sleep 1
+done
+if [ -n "$USB" ]; then say "  Found it ($USB). Results will be saved on it."
+else say "  !! Could not find the stick's data partition. Results will be shown on screen only."; fi
+
+# NVIDIA GPUs
+GPUS=""
+for p in /sys/bus/pci/devices/*; do
+  [ "$(cat $p/vendor)" = "0x10de" ] || continue
+  case "$(cat $p/class)" in 0x03*) GPUS="$GPUS ${p##*/}";; esac
+done
+if [ -z "$GPUS" ]; then
+  say ""; say "  No NVIDIA GPU was found in this PC."
+  if [ -n "$USB" ]; then
+    mkdir -p /mnt/usb/tu102_fuse_results
+    { echo "No NVIDIA GPU found. PCI devices (address vendor device class):"
+      for p in /sys/bus/pci/devices/*; do echo "${p##*/} $(cat $p/vendor) $(cat $p/device) $(cat $p/class)"; done
+    } > /mnt/usb/tu102_fuse_results/NO_NVIDIA_GPU_FOUND.txt
+    sync; umount /mnt/usb
+    say "  A list of the PCI devices was saved on the stick (NO_NVIDIA_GPU_FOUND.txt)."
+  fi
+  pause_off
+fi
+say ""; say "  NVIDIA GPUs found:"
+for g in $GPUS; do say "    $g  device $(cat /sys/bus/pci/devices/$g/device)"; done
+say ""
+say "  Starting in 15 seconds. Press any key to CANCEL and switch off instead."
+if read -t 15 -n 1 -s k; then say "  Cancelled. Nothing was done."; pause_off; fi
+
+OUT=/tmp/out
+[ -n "$USB" ] && OUT=/mnt/usb/tu102_fuse_results
+mkdir -p "$OUT/private"
+SEND="$OUT/SEND_THIS_FILE.txt"; FULL="$OUT/private/FULL_report_keep_private.txt"
+{ echo "# tu102_fuse_dump USB $VER  $(date -u +%F)  kernel $(uname -r)"; echo "# drivers: none (USB stick)"; } > "$SEND"
+cp "$SEND" "$FULL"
+n=0
+for g in $GPUS; do
+  name="$(echo $g | tr ':' '_')"; log="$OUT/private/dmesg_${name}.txt"; info="$OUT/private/info_${name}.txt"
+  say ""; line; say "  GPU $g"
+  run_mod() {
+    tag="$(date +%s)$$$n"; n=$((n+1))
+    insmod /opt/tu102/tu102_fuse_read.ko bdf="$g" tag="$tag" enable_mem=1 "$@" 2>/dev/null
+    rmmod tu102_fuse_read 2>/dev/null
+    dmesg | grep "tu102fuse\[$tag\]" > "$log"
+  }
+  run_mod
+  if grep -q "abort not-TU102" "$log"; then say "  not a TU102 - skipped (nothing written)"; rm -f "$log"; continue; fi
+  if grep -q "abort lock-differs" "$log"; then
+    say "  This card's fuse write-lock is DIFFERENT from normal production cards."
+    say "  That is rare and very valuable! Status registers are already saved."
+    say "  Also read the fuse rows (still only the READ command)? Press Y within 60 s."
+    if read -t 60 -n 1 -s k && [ "$k" = "y" -o "$k" = "Y" ]; then cp "$log" "$log.lockonly"; run_mod allow_unlocked=1; fi
+  fi
+  sp=/sys/bus/pci/devices/$g
+  { echo "pcie_link=$(cat $sp/current_link_speed 2>/dev/null) x$(cat $sp/current_link_width 2>/dev/null) (max $(cat $sp/max_link_speed 2>/dev/null) x$(cat $sp/max_link_width 2>/dev/null))"; } > "$info"
+  if grep -q "done ret=0" "$log" || grep -q "abort lock-differs" "$log"; then
+    python3 -I /opt/tu102/analyze.py "$log" --info "$info" --pciids /opt/tu102/pci.ids | sed 's/^/  /'
+    if [ -f "$OUT/private/SHARE_${name}.txt" ]; then
+      { echo; echo "################ GPU $g"; cat "$OUT/private/SHARE_${name}.txt"; } >> "$SEND"
+      { echo; echo "################ GPU $g"; cat "$OUT/private/report_FULL_${name}.txt"; } >> "$FULL"
+      rm -f "$OUT/private/SHARE_${name}.txt" "$OUT/private/report_FULL_${name}.txt"
+    fi
+  else
+    say "  stopped safely: $(grep -o 'abort .*' "$log" | head -1)"
+    { echo; echo "################ GPU $g  (no result)"; grep -o 'tu102fuse.*' "$log"; } >> "$SEND"
+  fi
+done
+sync
+say ""; line
+if [ -n "$USB" ]; then
+  umount /mnt/usb && say "  DONE. The result is saved on the USB stick:" || say "  DONE (could not unmount cleanly - the file should still be there):"
+  say ""; say "      tu102_fuse_results\\SEND_THIS_FILE.txt"; say ""
+  say "  Put the stick into your normal PC and send that ONE file."
+  say "  (Keep the 'private' folder to yourself.)"
+else
+  say "  DONE, but the result could not be saved. Please take a photo of the screen."
+fi
+line
+say "  Press S for a shell (advanced), any other key to switch off."
+read -n 1 -s k
+[ "$k" = "s" -o "$k" = "S" ] && { say "  type 'poweroff -f' when done"; sh; }
+sync; poweroff -f; sleep 5; say "  You can now switch the PC off."; while true; do sleep 60; done
