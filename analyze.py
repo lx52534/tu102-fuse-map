@@ -197,7 +197,16 @@ def main():
     fs = floorsweep(st)
     rows = d["rows1"] if have_rows else {}
     pass_diff = [r for r in range(256) if have_rows and d["rows1"][r] != d["rows2"][r]]
-    consistency = have_rows and info.get("addr") == 0xff and info.get("rdata") == rows[255]
+    # FUSERDATA before the run holds the last row the controller read: row 255 after boot,
+    # or row 0 if this tool already ran since boot (its last read is row 0).
+    if not have_rows:
+        consistency, cons_text = False, "n/a"
+    elif info.get("rdata") == rows[info.get("addr", 0xff) & 0xff]:
+        consistency, cons_text = True, "yes (matches the row it was left at, as after boot)"
+    elif info.get("rdata") == rows[0]:
+        consistency, cons_text = True, "yes (matches row 0, left by an earlier run of this tool)"
+    else:
+        consistency, cons_text = False, "NO - please report"
     regs_ok = d["regs_printed"] is not None and d["regs_printed"] == len(d["reg"])
     recs, chains = ff_records(rows) if have_rows else ([], {})
     mc = map_check(fs, chains) if have_rows else None
@@ -236,7 +245,7 @@ def main():
         if have_rows:
             o(f"end: {d['end']}")
             o(f"checks: two passes (ascending/descending) differ in {len(pass_diff)} rows; "
-              f"row 255 == FUSERDATA before run: {consistency}; register list complete: {regs_ok}")
+              f"FUSERDATA before run matches a row: {cons_text}; register list complete: {regs_ok}")
         else:
             o("rows: NOT read (lock differs and the user did not allow row reads). Status registers only.")
         o("")
