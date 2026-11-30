@@ -80,6 +80,7 @@ The `private` folder next to it holds the full, unredacted data. Keep it to your
 | `No NVIDIA GPU was found` | A list of devices is saved on the stick. Please send it; it helps fix detection. |
 | `fuse write-lock is DIFFERENT` | **Rare and very valuable!** The status is saved anyway. Press **Y** to also read the fuses (still read-only). |
 | Linux: `Secure Boot is ON` / `kernel lockdown` | Your PC has no enrolled driver-signing key the script can use. Turn Secure Boot off (step A3) and run again, or use the USB stick. |
+| Linux: `these programs are using this GPU` | Desktop apps and browsers are fine, so answer `y`. Close heavy AI/mining jobs first. |
 | Linux: `kernel headers ... missing` | Run `sudo apt update && sudo apt upgrade`, reboot, and try again. |
 | anything else | Send the last lines on the screen (a photo is fine). They contain no fuse data. |
 

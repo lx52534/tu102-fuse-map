@@ -725,9 +725,16 @@ mkdir -p "$OUTDIR/private"
 DONE=()
 for g in "${GPUS[@]}"; do
   name="$(echo "$g" | tr ':' '_')"
-  if command -v nvidia-smi >/dev/null 2>&1 && \
-     nvidia-smi --query-compute-apps=gpu_bus_id --format=csv,noheader 2>/dev/null | grep -qi "${g#*:}"; then
-    warn "$g: a program is computing on this GPU - close it and run again. Skipped."; continue
+  if command -v nvidia-smi >/dev/null 2>&1; then
+    users="$(nvidia-smi --query-compute-apps=gpu_bus_id,pid,process_name --format=csv,noheader 2>/dev/null \
+             | grep -i "${g#*:}" | awk -F', ' '{print $3" (pid "$2")"}' | sed 's#.*/##' | sort -u || true)"
+    if [[ -n "$users" ]]; then
+      warn "$g: these programs are using this GPU:"
+      echo "$users" | sed 's/^/        /'
+      echo "      Desktop apps and browsers are fine. The read takes about a second and does not"
+      echo "      disturb them. Heavy AI / mining / rendering jobs are better closed first."
+      ask "Read this GPU anyway?" || { warn "$g: skipped"; continue; }
+    fi
   fi
   log="$OUTDIR/private/dmesg_${name}.txt"
   run_mod() {   # $@ = extra module parameters
