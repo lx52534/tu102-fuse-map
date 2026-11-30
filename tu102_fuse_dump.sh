@@ -728,6 +728,13 @@ echo "   twice, restores the address register, and is unloaded again (about 1 se
 echo "   Other NVIDIA GPUs are detected by the module and skipped without any write."
 echo "   Unusual cards (different fuse lock, or no driver loaded) are only touched further"
 echo "   after you say yes."
+echo
+echo "   What will be saved in the file you send:"
+echo "     - card model, board maker, memory size, VBIOS, PCIe link, driver/kernel version"
+echo "     - which parts of the chip were switched off at the factory, and the fuse data"
+echo "   Removed: the fuse rows unique to your chip (like a serial number)."
+echo "   Not included: serial number, computer name, user name, IP address, your files."
+echo
 ask "Start?" || die "cancelled, nothing was loaded."
 OUTDIR="${SUDO_USER:+$(getent passwd "$SUDO_USER" | cut -d: -f6)}"; OUTDIR="${OUTDIR:-$PWD}/tu102_fuse_results"
 mkdir -p "$OUTDIR/private"

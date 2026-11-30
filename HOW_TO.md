@@ -59,15 +59,18 @@ sudo bash tu102_fuse_dump.sh
 - **GitHub:** https://github.com/lx52534/tu102-fuse-map/issues/new/choose (drag the file in)
 - **or** the Reddit / Discord thread where you found this
 
-Add one line with your **card brand and model**, whether its memory is modded, and **how you'd like to be credited** (GitHub name, nickname, or anonymous).
+Just attach the file; it already contains your card's details. If you like, say how you'd want to be credited (GitHub name, nickname, or anonymous).
 
 Thank you, every file really helps.
 
 ## What is in the file
 
-- **Card details:** model, board maker, memory size, ECC mode, PCIe link. On Linux it also includes the VBIOS version.
+Both the stick and the script show this before they start, too.
+
+- **Card details:** model, board maker, memory size, ECC mode, PCIe link. On Linux it also includes the VBIOS version and the driver/kernel version.
 - **Factory configuration:** which parts are switched off, the status registers, and the fuse data.
 - **Removed:** the rows that are unique to your chip (like a serial number). Only a short checksum stays, so duplicates can be spotted.
+- **Not included:** no serial number, computer name, user name, IP address, or anything about your files or other hardware.
 
 The `private` folder next to it holds the full, unredacted data. Keep it to yourself.
 

@@ -1,18 +1,21 @@
 ---
 name: Fuse dump submission
-about: Send your SEND_THIS_FILE.txt from tu102_fuse_dump.sh
-title: "[dump] <card brand + model>"
+about: Send your SEND_THIS_FILE.txt
+title: "Fuse dump"
 labels: submission
 ---
 
-**Card(s):** <!-- e.g. MSI RTX 2080 Ti Gaming X Trio / Titan RTX / CMP 50HX ... -->
+Drag and drop `SEND_THIS_FILE.txt` here. That's all: the file already contains everything needed (card model, memory size and so on).
 
-**Memory modded?** <!-- no / yes: 22 GB etc. -->
+**Credit (optional):** <!-- by default you are credited with your GitHub name. Write a nickname or "anonymous" here if you prefer. -->
 
-**How should I credit you?** <!-- GitHub name / nickname / anonymous -->
+<details>
+<summary>What is in the file</summary>
 
-**Anything unusual the script said?** <!-- e.g. "fuse write-lock is DIFFERENT" -->
-
-**File:** drag and drop `SEND_THIS_FILE.txt` here (rows with per-die ID data are already removed).
+- Card model, board maker, memory size, VBIOS version, PCIe link speed, driver and kernel version.
+- Which parts of the chip were switched off at the factory, and the fuse data.
+- Removed: the fuse rows that are unique to your chip (like a serial number).
+- Not included: no serial number, computer name, user name, IP address, or anything about your files or other hardware.
+</details>
 
 Thank you for helping!

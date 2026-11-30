@@ -25,6 +25,11 @@ say "  * The GPU is only read. Writing or changing fuses is impossible with this
 say "  * If a GPU's register access is switched off (no driver here), it is"
 say "    switched on just for the read and switched back off afterwards."
 say "  * Turning the PC off at any moment is harmless; you would just get no file."
+say ""
+say "  Saved in the result file: card model, board maker, memory size, PCIe link,"
+say "  which chip parts were switched off at the factory, and the fuse data."
+say "  Removed: fuse rows unique to your chip. Not included: serial number,"
+say "  computer name, user name, IP address, anything from your disks."
 line
 
 # drivers for the USB stick and the keyboard
