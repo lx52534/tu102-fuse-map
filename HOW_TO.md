@@ -58,7 +58,9 @@ sudo bash tu102_fuse_dump.sh
 - **GitHub:** https://github.com/lx52534/tu102-fuse-map/issues/new/choose (drag the file in)
 - **or** the Reddit / Discord thread where you found this
 
-Add one line with your **card brand and model**, and whether its memory is modded.
+Add one line with your **card brand and model**, whether its memory is modded, and **how you'd like to be credited** (GitHub name, nickname, or anonymous).
+
+Thank you, every file really helps.
 
 ## What is in the file
 

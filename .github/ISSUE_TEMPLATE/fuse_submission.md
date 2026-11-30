@@ -9,6 +9,10 @@ labels: submission
 
 **Memory modded?** <!-- no / yes: 22 GB etc. -->
 
+**How should I credit you?** <!-- GitHub name / nickname / anonymous -->
+
 **Anything unusual the script said?** <!-- e.g. "fuse write-lock is DIFFERENT" -->
 
 **File:** drag and drop `SEND_THIS_FILE.txt` here (rows with per-die ID data are already removed).
+
+Thank you for helping!

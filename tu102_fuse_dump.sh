@@ -771,3 +771,6 @@ b "Finished. Thank you!"
 echo "   Please send this ONE file (per-die ID data already removed):"
 printf '\n      \033[1;32m%s\033[0m\n\n' "$SEND"
 echo "   Keep the 'private' folder to yourself."
+echo
+echo "   THANK YOU for helping! Every file makes the map better."
+echo "   Send it as a GitHub issue: https://github.com/lx52534/tu102-fuse-map/issues/new/choose"

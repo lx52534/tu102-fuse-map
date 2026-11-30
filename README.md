@@ -4,7 +4,7 @@
 
 This project was inspired by [Kate's A100 unlock](https://blog.kate.land/posts/using-voltage-glitching-to-unlock-the-a100/). On the A100, the same kind of fuses were mapped and switched-off memory was brought back.
 
-**How you can help:** read the fuses of your TU102 card and send me one small file. More cards means a better chance of finding which fuses matter.
+**How you can help:** read the fuses of your TU102 card and send me one small file. More cards means a better chance of finding which fuses matter. Any help is genuinely appreciated, and everyone who contributes gets credited.
 
 ## Which cards?
 
@@ -48,6 +48,19 @@ From my own 5 RTX 2080 Ti cards, details in [results/RESULTS.md](results/RESULTS
 - **Still missing:** a full-chip reference (Quadro RTX 8000/6000) to compare against, and more cards.
 
 **Honest note:** this is research, not a ready unlock. Even with a perfect map, there is still a hardware lock to understand. I will publish whatever comes out, including a "no".
+
+## Thank you
+
+This project only works because people are willing to share. Any help counts, and I'm grateful for all of it:
+
+- sending a fuse file from your card;
+- testing the stick or script on an unusual setup;
+- reviewing the code;
+- just passing this on to someone who owns a Quadro RTX 8000/6000 or Titan RTX.
+
+Everyone who contributes will be credited in the results and in any write-up. You choose how: your GitHub name, a nickname, or anonymously. You're not only helping me; you're helping the whole community understand what these cards can really do.
+
+If anything doesn't work for you, open an issue and I'll help you sort it out.
 
 ---
 Credits: Kate and the researchers behind the A100 fuse mapping. Analysis and code were developed with the help of an AI assistant (Claude). License: GPL-2.0.

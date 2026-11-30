@@ -36,3 +36,10 @@ The hypothesis was built from the first two dies. It was then tested **out of sa
 
 - **All four MSI dies have their L2 cut in FBP4,** with LTC0 vs LTC1 varying, and all have **GPC0 TPC0** disabled. That would be a ~0.5 % coincidence if cuts were placed uniformly at random. It suggests a default cut position combined with factory test results.
 - **Row 38 bit 0** is set only on the dies cut at FBP4 LTC0. It could be a separate factory test marker. Too few dies to tell.
+
+## Contributors
+
+Thank you to everyone who shares their data:
+
+- lx52534: 4× MSI RTX 2080 Ti, 1× ZOTAC RTX 2080 Ti (project author)
+- *your name here*

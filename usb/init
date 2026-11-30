@@ -121,6 +121,8 @@ if [ -n "$USB" ]; then
   say ""; say "      tu102_fuse_results\\SEND_THIS_FILE.txt"; say ""
   say "  Put the stick into your normal PC and send that ONE file."
   say "  (Keep the 'private' folder to yourself.)"
+  say ""
+  say "  THANK YOU for helping! Every file makes the map better."
 else
   say "  DONE, but the result could not be saved. Please take a photo of the screen."
 fi
