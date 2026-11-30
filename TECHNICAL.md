@@ -33,6 +33,10 @@
 
 **Self-check:** `tu102_fuse_dump.sh` disassembles the compiled module before loading it. It accepts exactly 3 `iowrite32` sites (`0x21004` ×2, and `0x21000` with constant 1) and 2 `pci_write_config_word` sites (offset 4, PCI_COMMAND). `sudo bash tu102_fuse_dump.sh --verify` shows this without loading anything. `tools/build_usb.sh` refuses to build the stick if the count differs.
 
+**Secure Boot on Linux:** if Secure Boot is on, the script looks for a driver-signing key that this PC has already enrolled in its firmware (MOK). These are DKMS `/var/lib/dkms/mok.key`, Ubuntu `/var/lib/shim-signed/mok/MOK.priv` and Fedora akmods. Before using one, it confirms the key with `mokutil --test-key` and asks the user. It then signs only this module with the kernel's `scripts/sign-file`. The key never leaves the PC. Without such a key, the user has to turn Secure Boot off.
+
+**Clang-built kernels:** these are detected via `/proc/version`, and the module is then built with `LLVM=1`.
+
 **Power loss:** a READ command does not program anything, so cutting power at any moment cannot change the card.
 
 ## Privacy

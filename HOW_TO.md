@@ -49,7 +49,7 @@ sudo bash tu102_fuse_dump.sh
 - The first line downloads the script with `curl` (or `wget` if you don't have `curl`). If you have neither, install one first: `sudo apt install curl` on Ubuntu/Debian, `sudo dnf install curl` on Fedora.
 - **Answer `y` when it asks.** It installs build tools if they are missing.
 - **The file to send is `~/tu102_fuse_results/SEND_THIS_FILE.txt`.**
-- **Secure Boot must be off here too.** The script tells you if it isn't.
+- **Secure Boot:** if it is on and your PC uses the NVIDIA driver, the script can usually sign its module with the key your system already trusts, and it asks first. Otherwise it tells you to turn Secure Boot off.
 - **Mining OS such as HiveOS:** it may lack the needed tools. Use part A instead.
 
 ---
@@ -79,7 +79,7 @@ The `private` folder next to it holds the full, unredacted data. Keep it to your
 | `Could not find the stick's data partition` | It still runs, but the result is only shown on screen. Take a photo and send that. |
 | `No NVIDIA GPU was found` | A list of devices is saved on the stick. Please send it; it helps fix detection. |
 | `fuse write-lock is DIFFERENT` | **Rare and very valuable!** The status is saved anyway. Press **Y** to also read the fuses (still read-only). |
-| Linux: `Secure Boot is ON` / `kernel lockdown` | Turn Secure Boot off (step A3) and run again. |
+| Linux: `Secure Boot is ON` / `kernel lockdown` | Your PC has no enrolled driver-signing key the script can use. Turn Secure Boot off (step A3) and run again, or use the USB stick. |
 | Linux: `kernel headers ... missing` | Run `sudo apt update && sudo apt upgrade`, reboot, and try again. |
 | anything else | Send the last lines on the screen (a photo is fine). They contain no fuse data. |
 

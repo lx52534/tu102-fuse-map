@@ -3,7 +3,8 @@ obj-m += tu102_fuse_read.o
 all:
 	$(MAKE) -C /lib/modules/$(shell uname -r)/build M=$(CURDIR) modules
 EOF_MK
-( cd "$WORK" && make -s >build.log 2>&1 ) || { tail -20 "$WORK/build.log"; die "the module did not build (see above)."; }
+LLVM_FLAG=""; grep -qi clang /proc/version && LLVM_FLAG="LLVM=1"   # kernels built with clang need clang
+( cd "$WORK" && make -s $LLVM_FLAG >build.log 2>&1 ) || { tail -20 "$WORK/build.log"; die "the module did not build (see above)."; }
 ok "built. Source sha256: $(sha256sum "$WORK/tu102_fuse_read.c" | cut -c1-16)…  analyzer: $(sha256sum "$WORK/analyze.py" | cut -c1-16)…"
 
 # ---------------------------------------------------------------- 5. self-check
@@ -33,6 +34,11 @@ else
   [[ "$MODE" == "--verify" ]] || ask "Continue anyway?" || die "cancelled, nothing was loaded."
 fi
 [[ "$MODE" == "--verify" ]] && { b "Verify only: nothing was loaded."; exit 0; }
+if [[ -n "$SIGN_KEY" ]]; then
+  "/lib/modules/$KREL/build/scripts/sign-file" sha256 "$SIGN_KEY" "$SIGN_CERT" "$WORK/tu102_fuse_read.ko" \
+    || die "signing the module with your key failed."
+  ok "module signed with $SIGN_CERT"
+fi
 
 # ---------------------------------------------------------------- 6. run
 b "6/7  Reading the fuses"
