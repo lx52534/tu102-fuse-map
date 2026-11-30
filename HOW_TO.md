@@ -42,10 +42,11 @@ Notes:
 Close any program that uses the GPU for compute (AI, mining, rendering). A desktop on it is fine. Then open a terminal:
 
 ```bash
-wget -O tu102_fuse_dump.sh https://raw.githubusercontent.com/lx52534/tu102-fuse-map/main/tu102_fuse_dump.sh
+curl -fLO https://raw.githubusercontent.com/lx52534/tu102-fuse-map/main/tu102_fuse_dump.sh || wget https://raw.githubusercontent.com/lx52534/tu102-fuse-map/main/tu102_fuse_dump.sh
 sudo bash tu102_fuse_dump.sh
 ```
 
+- The first line downloads the script with `curl` (or `wget` if you don't have `curl`). If you have neither, install one first: `sudo apt install curl` on Ubuntu/Debian, `sudo dnf install curl` on Fedora.
 - **Answer `y` when it asks.** It installs build tools if they are missing.
 - **The file to send is `~/tu102_fuse_results/SEND_THIS_FILE.txt`.**
 - **Secure Boot must be off here too.** The script tells you if it isn't.
