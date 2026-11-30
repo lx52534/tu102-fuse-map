@@ -11,7 +11,7 @@ There are two ways. Both give you **one file to send: `SEND_THIS_FILE.txt`**.
 
 **You need:** a USB stick with nothing important on it (it will be erased; 1 GB or more), and **Rufus** (free, https://rufus.ie).
 
-1. **Download** `tu102-fuse-usb.img.xz` from the [latest release](https://github.com/lx52534/tu102-fuse-map/releases/latest).
+1. **Download** [`tu102-fuse-usb.img.xz`](https://github.com/lx52534/tu102-fuse-map/raw/main/download/tu102-fuse-usb.img.xz) (about 26 MB). It's in the [`download`](https://github.com/lx52534/tu102-fuse-map/tree/main/download) folder, together with its checksums (`SHA256SUMS`).
 2. **Write it to the stick:**
    - Open Rufus, select your USB stick, and click **SELECT** to pick the downloaded file.
    - Click **START**. If Rufus asks about the write mode, choose **DD Image mode**.
@@ -32,7 +32,7 @@ Notes:
 <summary>No Rufus? Use balenaEtcher, or copy files instead</summary>
 
 - **balenaEtcher** (https://etcher.balena.io): choose *Flash from file*, pick `tu102-fuse-usb.img.xz`, pick your stick, then *Flash*.
-- **Copy method:** format the stick as **FAT32**, then unzip `tu102-fuse-usb-files.zip` onto it. The `EFI` folder and `TU102FUSE.ID` must be at the top level of the stick.
+- **Copy method:** format the stick as **FAT32**, then unzip [`tu102-fuse-usb-files.zip`](https://github.com/lx52534/tu102-fuse-map/raw/main/download/tu102-fuse-usb-files.zip) onto it. The `EFI` folder and `TU102FUSE.ID` must be at the top level of the stick.
 </details>
 
 ---
