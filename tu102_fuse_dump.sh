@@ -2,7 +2,7 @@
 # =============================================================================
 #  tu102_fuse_dump.sh  -  ONE file, read-only fuse dump for ANY NVIDIA TU102 GPU
 #  RTX 2080 Ti (all brands), Titan RTX, Quadro RTX 6000/8000, CMP 50HX,
-#  Tesla/GRID TU102 and engineering samples. Other GPUs are skipped.
+#  Tesla/GRID TU102 and engineering samples. Other GPUs are not touched.
 #
 #  Usage:   sudo bash tu102_fuse_dump.sh            normal run (asks before acting)
 #           sudo bash tu102_fuse_dump.sh --verify   only build + show every write
@@ -20,7 +20,7 @@
 #  License: GPL-2.0
 # =============================================================================
 set -euo pipefail
-VERSION=2
+VERSION=3
 MODE="run"; YES=0
 for a in "$@"; do case "$a" in --verify) MODE="--verify";; --yes) YES=1;; *) echo "unknown option $a"; exit 1;; esac; done
 
@@ -40,9 +40,27 @@ trap 'rm -rf "$WORK"' EXIT
 
 # ---------------------------------------------------------------- 1. GPUs
 b "1/7  Looking for NVIDIA GPUs"
-mapfile -t GPUS < <(lspci -D -n -d 10de: 2>/dev/null | awk '$2 ~ /^030[0-2]/ {print $1}')
-[[ ${#GPUS[@]} -gt 0 ]] || die "no NVIDIA GPU found (is lspci installed? is the card seated?)."
-for g in "${GPUS[@]}"; do ok "$(lspci -D -s "$g" | cut -c1-90)"; done
+command -v lspci >/dev/null 2>&1 || die "the 'lspci' command is missing. Install the package 'pciutils' and run again."
+mapfile -t ALL < <(lspci -D -n -d 10de: 2>/dev/null | awk '$2 ~ /^030[0-2]/ {print $1}')
+GPUS=(); OTHER=()
+for g in "${ALL[@]}"; do
+  id=$((16#$(cat "/sys/bus/pci/devices/$g/device" | sed 's/^0x//')))
+  if (( (id & 0xff80) == 0x1e00 )); then   # TU102 = 10de:1e00-1e7f
+    GPUS+=("$g"); ok "$(lspci -D -s "$g" | cut -c1-90)"
+  else
+    OTHER+=("$g"); echo "   --  $(lspci -D -s "$g" | cut -c1-80)"
+    echo "         not a TU102 - this card will not be touched"
+  fi
+done
+if [[ ${#GPUS[@]} -eq 0 ]]; then
+  echo
+  echo "   No TU102 GPU was found in this PC, so there is nothing to read."
+  echo "   Nothing was installed or changed."
+  echo "   This tool is for TU102 cards: RTX 2080 Ti, Titan RTX, Quadro RTX 6000/8000,"
+  echo "   CMP 50HX, Tesla T10/T40. Thank you for wanting to help anyway!"
+  echo
+  exit 0
+fi
 
 # ---------------------------------------------------------------- 2. Secure Boot
 b "2/7  Checking Secure Boot"
@@ -113,10 +131,11 @@ cat > "$WORK/tu102_fuse_read.c" <<'EOF_C'
  * CMP 50HX, Tesla/GRID TU102, engineering samples.
  *
  * WHAT IT DOES
- *   1. Finds the GPU at bdf=DDDD:BB:DD.F and checks that it is a TU102.
+ *   1. Finds the GPU at bdf=DDDD:BB:DD.F (must be NVIDIA).
  *   2. Maps the first 0x101000 bytes of BAR0 (fuse block, PTOP, and the one
  *      framebuffer register that reports the VRAM size).
- *   3. Reads status registers and sweeps 0x021000-0x021FFC / 0x022400-0x0225FC
+ *   3. Reads ONLY the chip ID register (BOOT0) and stops right there unless
+ *      the chip is a TU102. Then reads status registers and sweeps 0x021000-0x021FFC / 0x022400-0x0225FC
  *      (plain 32-bit reads; only non-zero, non-0xbadfxxxx values are printed).
  *   4. Reads the 256 fuse rows with the fuse controller's READ command, twice:
  *      pass 1 ascending, pass 2 descending (exposes any read lag).
@@ -129,7 +148,8 @@ cat > "$WORK/tu102_fuse_read.c" <<'EOF_C'
  *   cmd_read(): FUSECTRL (0x021000) = 0x00000001 (READ), a compile-time constant
  *
  * THE ONLY OTHER WRITE (search pci_write_config_word - there are 2):
- *   Only if NO driver is bound to the GPU and you pass enable_mem=1: the
+ *   Only if NO driver is bound to the GPU, its PCI ID is a TU102 (10de:1e00-
+ *   1e7f) and you pass enable_mem=1: the
  *   "memory space enable" bit of the PCI command register is set for the
  *   duration of the read and the original value is restored afterwards.
  *
@@ -253,7 +273,18 @@ static int do_dump(void)
 	int row, err = 0, ndiff = 0;
 	bool prod_lock;
 
+	/* First and only read until we know this is a TU102: the chip ID. */
 	boot0  = rd(BOOT0);
+	if (boot0 == 0xffffffff) {
+		P("info boot0=%08x", boot0);
+		P("abort gpu-not-responding (powered down or not accessible; nothing else read)");
+		return -EIO;
+	}
+	if ((boot0 & 0x1ff00000) != 0x16200000) {
+		P("info boot0=%08x", boot0);
+		P("abort not-TU102 (only the chip ID was read)");
+		return -ENODEV;
+	}
 	ctrl   = rd(FUSECTRL);
 	addr0  = rd(FUSEADDR);
 	rdata0 = rd(FUSERDATA);
@@ -263,10 +294,6 @@ static int do_dump(void)
 	P("info boot0=%08x ctrl=%08x addr=%08x rdata=%08x wdata=%08x wplm=%08x wsec=%08x",
 	  boot0, ctrl, addr0, rdata0, wdata, wplm, wsec);
 
-	if ((boot0 & 0x1ff00000) != 0x16200000) {
-		P("abort not-TU102");
-		return -ENODEV;
-	}
 	dump_regs();                           /* reads only */
 
 	/* Pre-flight for the row reads: anything unexpected -> no write at all. */
@@ -335,6 +362,12 @@ static int __init tu102fuse_init(void)
 	if (!(cmd & PCI_COMMAND_MEMORY)) {
 		if (pdev->dev.driver || !enable_mem) {
 			P("abort bar0-not-enabled");
+			goto out_put;
+		}
+		/* Never touch a card that is not a TU102 by its PCI ID
+		 * (TU102 = 10de:1e00-1e7f; TU104 starts at 1e81). */
+		if ((pdev->device & 0xff80) != 0x1e00) {
+			P("abort not-TU102 (by PCI ID; registers switched off, nothing touched)");
 			goto out_put;
 		}
 		pci_write_config_word(pdev, PCI_COMMAND, cmd | PCI_COMMAND_MEMORY);
@@ -725,7 +758,7 @@ fi
 b "6/7  Reading the fuses"
 echo "   For each TU102 GPU the module: reads status registers, reads the 256 fuse rows"
 echo "   twice, restores the address register, and is unloaded again (about 1 second)."
-echo "   Other NVIDIA GPUs are detected by the module and skipped without any write."
+[[ ${#OTHER[@]} -eq 0 ]] || echo "   Other NVIDIA GPUs (not TU102) are not touched at all."
 echo "   Unusual cards (different fuse lock, or no driver loaded) are only touched further"
 echo "   after you say yes."
 echo
@@ -779,14 +812,20 @@ for g in "${GPUS[@]}"; do
   elif grep -q "abort lock-differs" "$log"; then
     ok "$g: status registers saved (fuse rows not read)"; DONE+=("$g")
   elif grep -q "abort not-TU102" "$log"; then
-    ok "$g: not a TU102 - skipped (no writes)"; rm -f "$log"
+    ok "$g: not a TU102 after all - skipped (only the chip ID was read)"; rm -f "$log"
+  elif grep -q "abort gpu-not-responding" "$log"; then
+    warn "$g: the GPU did not answer (it may be powered down). Nothing was changed."
+    echo "      Please run the tool again with a program using the GPU (e.g. nvidia-smi -l 1"
+    echo "      in another window), or use the USB stick."
   elif [[ ! -s "$log" ]]; then
     warn "$g: the module did not run: $(head -c 300 "$WORK/insmod.err")"; dmesg | tail -3 | sed 's/^/      /'
   else
     warn "$g: stopped safely: $(grep -oE 'abort [^ ]+.*' "$log" | head -1)"
   fi
 done
-[[ ${#DONE[@]} -gt 0 ]] || die "no TU102 GPU was read."
+[[ ${#DONE[@]} -gt 0 ]] || die "no TU102 GPU could be read - see the messages above. Nothing was changed.
+   If you want, open an issue with a photo or copy of this screen and I will help:
+   https://github.com/lx52534/tu102-fuse-map/issues"
 
 # ---------------------------------------------------------------- 7. results
 b "7/7  Writing your results"
@@ -794,6 +833,7 @@ SEND="$OUTDIR/SEND_THIS_FILE.txt"; FULL="$OUTDIR/private/FULL_report_keep_privat
 { echo "# tu102_fuse_dump v$VERSION  $(date -u +%F)  kernel $KREL"
   echo "# drivers: $(lsmod | awk '$1=="nvidia"||$1=="nouveau"{print $1}' | tr '\n' ' ')"
   if [[ -r /proc/driver/nvidia/version ]]; then echo "# $(head -1 /proc/driver/nvidia/version | cut -c1-80)"; fi
+  for g in "${OTHER[@]}"; do echo "# not TU102, not touched: $g 10de:$(sed s/^0x// /sys/bus/pci/devices/$g/device)"; done
 } > "$SEND"
 cp "$SEND" "$FULL"
 for g in "${DONE[@]}"; do

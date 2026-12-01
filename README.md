@@ -27,7 +27,7 @@ Either way you get **one file, `SEND_THIS_FILE.txt`**. Post it as a [GitHub issu
 
 ## What the tool does, in plain words
 
-1. It finds the NVIDIA cards in your PC and skips anything that isn't TU102.
+1. It finds the NVIDIA cards in your PC. Cards that aren't TU102 are recognised by their PCI ID and not touched at all. If there is no TU102 card, it just says so and stops without installing or changing anything.
 2. It **reads** the card's factory configuration: its fuses and a few status registers.
 3. It writes a short report: card model, memory size, which parts are switched off, and the fuse data.
 4. It removes the parts that are unique to your chip, a bit like a serial number.

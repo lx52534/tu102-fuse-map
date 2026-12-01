@@ -13,8 +13,9 @@
 
 ## What the module does
 
-1. Finds the PCI device given by `bdf=`, checks that it is NVIDIA, and checks `PMC_BOOT_0` for TU102. Otherwise it stops and writes nothing.
-2. Maps the first 0x101000 bytes of BAR0.
+0. Before the module is even loaded, the Linux script and the USB stick select cards by PCI ID: only `10de:1e00–1e7f` (TU102; TU104 starts at `1e81`). Other NVIDIA cards are not touched at all, and their address and PCI ID are listed in the result file. If there is no TU102, the tools stop before installing or loading anything.
+1. Finds the PCI device given by `bdf=` and checks that it is NVIDIA. If the card's memory decoding is off, it only switches it on for a TU102 PCI ID (see the table below).
+2. Maps the first 0x101000 bytes of BAR0, then reads **only** `PMC_BOOT_0`. If it reads `0xffffffff` (GPU powered down), or the chip is not TU102, the module stops right there: nothing else is read and nothing is written.
 3. **Reads** the status registers and sweeps `0x021000–0x021FFC` and `0x022400–0x0225FC`. Only values that are non-zero and not `0xbadfxxxx` are printed.
 4. Pre-flight checks before any write: the fuse controller is idle, and `FUSEWDATA == 0`. It also checks the write lock, `FUSEWDATA_PLM == 0xffffff8f` and `WDATA_WR_SECURE == 1`. If the lock differs from production cards, it stops here unless `allow_unlocked=1` (the user is asked first).
 5. Reads the 256 fuse rows with the controller's READ command. It reads them twice, ascending and then descending, so any lag between command and data would show up. Each row: idle check, `FUSEADDR` write plus read-back, READ, wait for idle, data, then a `FUSEWDATA == 0` re-check.
@@ -27,7 +28,7 @@
 |---|---|---|
 | `FUSEADDR` (0x021004) | row 0–255, then the saved original | always |
 | `FUSECTRL` (0x021000) | `0x00000001` (READ), a compile-time constant | always |
-| PCI command register, memory-enable bit | set, then restored to the original value | only when **no driver** is bound and memory decoding is off. The Linux script asks first. The USB stick (which loads no GPU driver) explains this on screen and waits 15 s before starting. |
+| PCI command register, memory-enable bit | set, then restored to the original value | only when **no driver** is bound, memory decoding is off and the PCI ID is TU102 (`1e00–1e7f`). The Linux script asks first. The USB stick (which loads no GPU driver) explains this on screen and waits 15 s before starting. |
 
 **Why it cannot burn fuses:** a burn needs FUSECTRL command 2 (WRITE) plus data in `FUSEWDATA`. The module has no code path that writes `FUSEWDATA`, and no FUSECTRL value other than the constant 1.
 

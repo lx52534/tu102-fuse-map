@@ -44,7 +44,7 @@ fi
 b "6/7  Reading the fuses"
 echo "   For each TU102 GPU the module: reads status registers, reads the 256 fuse rows"
 echo "   twice, restores the address register, and is unloaded again (about 1 second)."
-echo "   Other NVIDIA GPUs are detected by the module and skipped without any write."
+[[ ${#OTHER[@]} -eq 0 ]] || echo "   Other NVIDIA GPUs (not TU102) are not touched at all."
 echo "   Unusual cards (different fuse lock, or no driver loaded) are only touched further"
 echo "   after you say yes."
 echo
@@ -98,14 +98,20 @@ for g in "${GPUS[@]}"; do
   elif grep -q "abort lock-differs" "$log"; then
     ok "$g: status registers saved (fuse rows not read)"; DONE+=("$g")
   elif grep -q "abort not-TU102" "$log"; then
-    ok "$g: not a TU102 - skipped (no writes)"; rm -f "$log"
+    ok "$g: not a TU102 after all - skipped (only the chip ID was read)"; rm -f "$log"
+  elif grep -q "abort gpu-not-responding" "$log"; then
+    warn "$g: the GPU did not answer (it may be powered down). Nothing was changed."
+    echo "      Please run the tool again with a program using the GPU (e.g. nvidia-smi -l 1"
+    echo "      in another window), or use the USB stick."
   elif [[ ! -s "$log" ]]; then
     warn "$g: the module did not run: $(head -c 300 "$WORK/insmod.err")"; dmesg | tail -3 | sed 's/^/      /'
   else
     warn "$g: stopped safely: $(grep -oE 'abort [^ ]+.*' "$log" | head -1)"
   fi
 done
-[[ ${#DONE[@]} -gt 0 ]] || die "no TU102 GPU was read."
+[[ ${#DONE[@]} -gt 0 ]] || die "no TU102 GPU could be read - see the messages above. Nothing was changed.
+   If you want, open an issue with a photo or copy of this screen and I will help:
+   https://github.com/lx52534/tu102-fuse-map/issues"
 
 # ---------------------------------------------------------------- 7. results
 b "7/7  Writing your results"
@@ -113,6 +119,7 @@ SEND="$OUTDIR/SEND_THIS_FILE.txt"; FULL="$OUTDIR/private/FULL_report_keep_privat
 { echo "# tu102_fuse_dump v$VERSION  $(date -u +%F)  kernel $KREL"
   echo "# drivers: $(lsmod | awk '$1=="nvidia"||$1=="nouveau"{print $1}' | tr '\n' ' ')"
   if [[ -r /proc/driver/nvidia/version ]]; then echo "# $(head -1 /proc/driver/nvidia/version | cut -c1-80)"; fi
+  for g in "${OTHER[@]}"; do echo "# not TU102, not touched: $g 10de:$(sed s/^0x// /sys/bus/pci/devices/$g/device)"; done
 } > "$SEND"
 cp "$SEND" "$FULL"
 for g in "${DONE[@]}"; do

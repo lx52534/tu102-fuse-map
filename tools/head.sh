@@ -2,7 +2,7 @@
 # =============================================================================
 #  tu102_fuse_dump.sh  -  ONE file, read-only fuse dump for ANY NVIDIA TU102 GPU
 #  RTX 2080 Ti (all brands), Titan RTX, Quadro RTX 6000/8000, CMP 50HX,
-#  Tesla/GRID TU102 and engineering samples. Other GPUs are skipped.
+#  Tesla/GRID TU102 and engineering samples. Other GPUs are not touched.
 #
 #  Usage:   sudo bash tu102_fuse_dump.sh            normal run (asks before acting)
 #           sudo bash tu102_fuse_dump.sh --verify   only build + show every write
@@ -20,7 +20,7 @@
 #  License: GPL-2.0
 # =============================================================================
 set -euo pipefail
-VERSION=2
+VERSION=3
 MODE="run"; YES=0
 for a in "$@"; do case "$a" in --verify) MODE="--verify";; --yes) YES=1;; *) echo "unknown option $a"; exit 1;; esac; done
 
@@ -40,9 +40,27 @@ trap 'rm -rf "$WORK"' EXIT
 
 # ---------------------------------------------------------------- 1. GPUs
 b "1/7  Looking for NVIDIA GPUs"
-mapfile -t GPUS < <(lspci -D -n -d 10de: 2>/dev/null | awk '$2 ~ /^030[0-2]/ {print $1}')
-[[ ${#GPUS[@]} -gt 0 ]] || die "no NVIDIA GPU found (is lspci installed? is the card seated?)."
-for g in "${GPUS[@]}"; do ok "$(lspci -D -s "$g" | cut -c1-90)"; done
+command -v lspci >/dev/null 2>&1 || die "the 'lspci' command is missing. Install the package 'pciutils' and run again."
+mapfile -t ALL < <(lspci -D -n -d 10de: 2>/dev/null | awk '$2 ~ /^030[0-2]/ {print $1}')
+GPUS=(); OTHER=()
+for g in "${ALL[@]}"; do
+  id=$((16#$(cat "/sys/bus/pci/devices/$g/device" | sed 's/^0x//')))
+  if (( (id & 0xff80) == 0x1e00 )); then   # TU102 = 10de:1e00-1e7f
+    GPUS+=("$g"); ok "$(lspci -D -s "$g" | cut -c1-90)"
+  else
+    OTHER+=("$g"); echo "   --  $(lspci -D -s "$g" | cut -c1-80)"
+    echo "         not a TU102 - this card will not be touched"
+  fi
+done
+if [[ ${#GPUS[@]} -eq 0 ]]; then
+  echo
+  echo "   No TU102 GPU was found in this PC, so there is nothing to read."
+  echo "   Nothing was installed or changed."
+  echo "   This tool is for TU102 cards: RTX 2080 Ti, Titan RTX, Quadro RTX 6000/8000,"
+  echo "   CMP 50HX, Tesla T10/T40. Thank you for wanting to help anyway!"
+  echo
+  exit 0
+fi
 
 # ---------------------------------------------------------------- 2. Secure Boot
 b "2/7  Checking Secure Boot"

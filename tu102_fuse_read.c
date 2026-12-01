@@ -5,10 +5,11 @@
  * CMP 50HX, Tesla/GRID TU102, engineering samples.
  *
  * WHAT IT DOES
- *   1. Finds the GPU at bdf=DDDD:BB:DD.F and checks that it is a TU102.
+ *   1. Finds the GPU at bdf=DDDD:BB:DD.F (must be NVIDIA).
  *   2. Maps the first 0x101000 bytes of BAR0 (fuse block, PTOP, and the one
  *      framebuffer register that reports the VRAM size).
- *   3. Reads status registers and sweeps 0x021000-0x021FFC / 0x022400-0x0225FC
+ *   3. Reads ONLY the chip ID register (BOOT0) and stops right there unless
+ *      the chip is a TU102. Then reads status registers and sweeps 0x021000-0x021FFC / 0x022400-0x0225FC
  *      (plain 32-bit reads; only non-zero, non-0xbadfxxxx values are printed).
  *   4. Reads the 256 fuse rows with the fuse controller's READ command, twice:
  *      pass 1 ascending, pass 2 descending (exposes any read lag).
@@ -21,7 +22,8 @@
  *   cmd_read(): FUSECTRL (0x021000) = 0x00000001 (READ), a compile-time constant
  *
  * THE ONLY OTHER WRITE (search pci_write_config_word - there are 2):
- *   Only if NO driver is bound to the GPU and you pass enable_mem=1: the
+ *   Only if NO driver is bound to the GPU, its PCI ID is a TU102 (10de:1e00-
+ *   1e7f) and you pass enable_mem=1: the
  *   "memory space enable" bit of the PCI command register is set for the
  *   duration of the read and the original value is restored afterwards.
  *
@@ -145,7 +147,18 @@ static int do_dump(void)
 	int row, err = 0, ndiff = 0;
 	bool prod_lock;
 
+	/* First and only read until we know this is a TU102: the chip ID. */
 	boot0  = rd(BOOT0);
+	if (boot0 == 0xffffffff) {
+		P("info boot0=%08x", boot0);
+		P("abort gpu-not-responding (powered down or not accessible; nothing else read)");
+		return -EIO;
+	}
+	if ((boot0 & 0x1ff00000) != 0x16200000) {
+		P("info boot0=%08x", boot0);
+		P("abort not-TU102 (only the chip ID was read)");
+		return -ENODEV;
+	}
 	ctrl   = rd(FUSECTRL);
 	addr0  = rd(FUSEADDR);
 	rdata0 = rd(FUSERDATA);
@@ -155,10 +168,6 @@ static int do_dump(void)
 	P("info boot0=%08x ctrl=%08x addr=%08x rdata=%08x wdata=%08x wplm=%08x wsec=%08x",
 	  boot0, ctrl, addr0, rdata0, wdata, wplm, wsec);
 
-	if ((boot0 & 0x1ff00000) != 0x16200000) {
-		P("abort not-TU102");
-		return -ENODEV;
-	}
 	dump_regs();                           /* reads only */
 
 	/* Pre-flight for the row reads: anything unexpected -> no write at all. */
@@ -227,6 +236,12 @@ static int __init tu102fuse_init(void)
 	if (!(cmd & PCI_COMMAND_MEMORY)) {
 		if (pdev->dev.driver || !enable_mem) {
 			P("abort bar0-not-enabled");
+			goto out_put;
+		}
+		/* Never touch a card that is not a TU102 by its PCI ID
+		 * (TU102 = 10de:1e00-1e7f; TU104 starts at 1e81). */
+		if ((pdev->device & 0xff80) != 0x1e00) {
+			P("abort not-TU102 (by PCI ID; registers switched off, nothing touched)");
 			goto out_put;
 		}
 		pci_write_config_word(pdev, PCI_COMMAND, cmd | PCI_COMMAND_MEMORY);

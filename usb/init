@@ -57,26 +57,36 @@ done
 if [ -n "$USB" ]; then say "  Found it ($USB). Results will be saved on it."
 else say "  !! Could not find the stick's data partition. Results will be shown on screen only."; fi
 
-# NVIDIA GPUs
-GPUS=""
+# NVIDIA GPUs: TU102 = PCI ID 10de:1e00-1e7f. Other cards are not touched at all.
+GPUS=""; OTHER=""
 for p in /sys/bus/pci/devices/*; do
   [ "$(cat $p/vendor)" = "0x10de" ] || continue
-  case "$(cat $p/class)" in 0x03*) GPUS="$GPUS ${p##*/}";; esac
+  case "$(cat $p/class)" in 0x03*) ;; *) continue;; esac
+  if [ $(( $(cat $p/device) & 0xff80 )) -eq $(( 0x1e00 )) ]; then GPUS="$GPUS ${p##*/}"; else OTHER="$OTHER ${p##*/}"; fi
 done
 if [ -z "$GPUS" ]; then
-  say ""; say "  No NVIDIA GPU was found in this PC."
+  say ""
+  if [ -z "$OTHER" ]; then say "  No NVIDIA GPU was found in this PC."; F=NO_NVIDIA_GPU_FOUND.txt
+  else
+    say "  No TU102 GPU was found in this PC, so there is nothing to read."
+    for g in $OTHER; do say "    $g  device 10de:$(sed s/^0x// /sys/bus/pci/devices/$g/device)  (not TU102, not touched)"; done
+    F=NO_TU102_GPU_FOUND.txt
+  fi
+  say "  Nothing was changed. This tool is for TU102 cards: RTX 2080 Ti, Titan RTX,"
+  say "  Quadro RTX 6000/8000, CMP 50HX, Tesla T10/T40. Thank you for wanting to help!"
   if [ -n "$USB" ]; then
     mkdir -p /mnt/usb/tu102_fuse_results
-    { echo "No NVIDIA GPU found. PCI devices (address vendor device class):"
+    { echo "No TU102 GPU found - nothing to send. PCI devices (address vendor device class):"
       for p in /sys/bus/pci/devices/*; do echo "${p##*/} $(cat $p/vendor) $(cat $p/device) $(cat $p/class)"; done
-    } > /mnt/usb/tu102_fuse_results/NO_NVIDIA_GPU_FOUND.txt
+    } > /mnt/usb/tu102_fuse_results/$F
     sync; umount /mnt/usb
-    say "  A list of the PCI devices was saved on the stick (NO_NVIDIA_GPU_FOUND.txt)."
+    say "  (A list of the PCI devices was saved on the stick: $F)"
   fi
   pause_off
 fi
 say ""; say "  NVIDIA GPUs found:"
-for g in $GPUS; do say "    $g  device $(cat /sys/bus/pci/devices/$g/device)"; done
+for g in $GPUS; do say "    $g  device 10de:$(sed s/^0x// /sys/bus/pci/devices/$g/device)  TU102 - will be read"; done
+for g in $OTHER; do say "    $g  device 10de:$(sed s/^0x// /sys/bus/pci/devices/$g/device)  not TU102 - will not be touched"; done
 say ""
 say "  Starting in 15 seconds. Press any key to CANCEL and switch off instead."
 if read -t 15 -n 1 -s k; then say "  Cancelled. Nothing was done."; pause_off; fi
@@ -85,7 +95,8 @@ OUT=/tmp/out
 [ -n "$USB" ] && OUT=/mnt/usb/tu102_fuse_results
 mkdir -p "$OUT/private"
 SEND="$OUT/SEND_THIS_FILE.txt"; FULL="$OUT/private/FULL_report_keep_private.txt"
-{ echo "# tu102_fuse_dump USB $VER  $(date -u +%F)  kernel $(uname -r)"; echo "# drivers: none (USB stick)"; } > "$SEND"
+{ echo "# tu102_fuse_dump USB $VER  $(date -u +%F)  kernel $(uname -r)"; echo "# drivers: none (USB stick)"
+  for g in $OTHER; do echo "# not TU102, not touched: $g 10de:$(sed s/^0x// /sys/bus/pci/devices/$g/device)"; done; } > "$SEND"
 cp "$SEND" "$FULL"
 n=0
 for g in $GPUS; do
@@ -98,7 +109,7 @@ for g in $GPUS; do
     dmesg | grep "tu102fuse\[$tag\]" > "$log"
   }
   run_mod
-  if grep -q "abort not-TU102" "$log"; then say "  not a TU102 - skipped (nothing written)"; rm -f "$log"; continue; fi
+  if grep -q "abort not-TU102" "$log"; then say "  not a TU102 after all - skipped (only the chip ID was read)"; rm -f "$log"; continue; fi
   if grep -q "abort lock-differs" "$log"; then
     say "  This card's fuse write-lock is DIFFERENT from normal production cards."
     say "  That is rare and very valuable! Status registers are already saved."
