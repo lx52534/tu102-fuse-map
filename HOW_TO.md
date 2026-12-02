@@ -9,7 +9,11 @@ There are two ways. Both give you **one file to send: `SEND_THIS_FILE.txt`**.
 
 ## A. USB stick (any PC, recommended for Windows users)
 
-**You need:** a USB stick with nothing important on it (it will be erased; 1 GB or more), and **Rufus** (free, https://rufus.ie).
+**You need:**
+- **a USB stick of at least 256 MB.** Any size above that is fine (1, 8, 32, 64 GB...), and USB 2.0 is enough. **Everything on it will be erased**, so copy off anything you want to keep first.
+- **Rufus** (free, https://rufus.ie).
+
+> After writing, Windows shows the stick as only about **120 MB**, even if it's a 32 GB stick. That's normal: the image is 121 MB and the rest of the stick is simply left unused. When you're done, you can get the full size back by formatting the stick again (for example with Rufus, or *Disk Management* in Windows).
 
 1. **Download** [`tu102-fuse-usb.img.xz`](https://github.com/lx52534/tu102-fuse-map/raw/main/download/tu102-fuse-usb.img.xz) (about 26 MB). It's in the [`download`](https://github.com/lx52534/tu102-fuse-map/tree/main/download) folder, together with its checksums (`SHA256SUMS`).
 2. **Write it to the stick:**
@@ -81,6 +85,8 @@ The `private` folder next to it holds the full, unredacted data. Keep it to your
 | The PC doesn't boot from the stick | Check that Secure Boot is **off** and that you picked the stick in the boot menu (often shown as "UEFI: <stick name>"). |
 | `Could not find the stick's data partition` | It still runs, but the result is only shown on screen. Take a photo and send that. |
 | `No NVIDIA GPU was found` | A list of devices is saved on the stick. Please send it; it helps fix detection. |
+| `No TU102 GPU was found` | Your NVIDIA card has a different chip, so there is nothing to send. Thank you for trying! If you think it **is** a TU102 (for example an engineering sample), please open an issue. |
+| The stick now shows only ~120 MB | Normal, see the note in part A. Format it again to get the full size back. |
 | `fuse write-lock is DIFFERENT` | **Rare and very valuable!** The status is saved anyway. Press **Y** to also read the fuses (still read-only). |
 | Linux: `Secure Boot is ON` / `kernel lockdown` | Your PC has no enrolled driver-signing key the script can use. Turn Secure Boot off (step A3) and run again, or use the USB stick. |
 | Linux: `these programs are using this GPU` | Desktop apps and browsers are fine, so answer `y`. Close heavy AI/mining jobs first. |

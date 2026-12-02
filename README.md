@@ -38,7 +38,7 @@ All of these have the TU102 chip, and the tool supports all of them.
 
 ## How to help (pick one)
 
-- **Windows or any PC: USB stick.** Download one file, write it to a USB stick with Rufus, and boot from it. It runs by itself, and nothing is installed on your PC. **→ [HOW_TO.md, part A](HOW_TO.md#a-usb-stick-any-pc-recommended-for-windows-users)**
+- **Windows or any PC: USB stick.** Download one file, write it to a USB stick (256 MB or larger; it will be erased) with Rufus, and boot from it. It runs by itself, and nothing is installed on your PC. **→ [HOW_TO.md, part A](HOW_TO.md#a-usb-stick-any-pc-recommended-for-windows-users)**
 - **Linux:** two copy-paste lines. **→ [HOW_TO.md, part B](HOW_TO.md#b-linux-2-lines)**
 
 Either way you get **one file, `SEND_THIS_FILE.txt`**. Post it as a [GitHub issue](https://github.com/lx52534/tu102-fuse-map/issues/new/choose) or in the thread where you found this.
