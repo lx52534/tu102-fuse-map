@@ -8,13 +8,31 @@ This project was inspired by [Kate's A100 unlock](https://blog.kate.land/posts/u
 
 ## Which cards?
 
-**Most useful:** these are the same TU102 chip with everything switched on, the reference to compare against:
+All of these have the TU102 chip, and the tool supports all of them.
 
-- Quadro RTX 8000 (full chip, 12 channels, ECC, 48 GB)
-- Quadro RTX 6000 (full chip, 12 × 2 GB, the exact layout of a 24 GB 2080 Ti)
-- Titan RTX (full chip, 12 × 2 GB)
+**1. Most wanted: the full chip.** Everything switched on: all 72 SMs and all 12 memory channels (12 memory chips). This is the reference I compare the 2080 Ti against.
 
-**Also very welcome:** any other TU102 card, such as an RTX 2080 Ti (any brand, stock or modded), CMP 50HX, Tesla/GRID TU102, or an engineering sample. They have parts switched off in different places, and every card makes the map better. Everything goes into an open dataset that anyone can use for their own research.
+| Card | Memory | Why |
+|---|---|---|
+| **Quadro RTX 8000** (also the passive server version) | 48 GB | full chip |
+| **Quadro RTX 6000** (also the passive server version) | 24 GB | full chip, 12 × 2 GB: the exact layout of a 24 GB 2080 Ti |
+| **Titan RTX** | 24 GB | full chip |
+| **Tesla T40** | 24 GB | full chip (rare server card) |
+| **RTX 2080 Ti / 2080 Ti SUPER engineering sample with 12 GB** | 12 GB | a 2080 Ti board with all 12 memory chips: the best possible reference |
+
+**2. Very useful: cut in a different way.** The CMP 50HX and Tesla T10 have whole memory blocks (2 chips each) switched off instead of a single channel, and my own cards can't show how that is recorded. Engineering samples are often cut in unusual ways.
+
+| Card | Memory |
+|---|---|
+| **CMP 50HX** | 10 GB, 320-bit (1 block off) |
+| **Tesla T10 16 GB** (in cloud servers also called GRID RTX T10) | 16 GB, 256-bit (2 blocks off) |
+| **any other 2080 Ti engineering sample** | |
+
+**3. Always welcome: any RTX 2080 Ti.** Any brand, stock 11 GB or modded 22 GB. Every chip has its switched-off parts in slightly different places, so every card adds to the map and to the statistics.
+
+**Not TU102, so the tool won't touch them:** RTX 2080 / 2080 SUPER / 2070 SUPER, RTX 2070 / 2060, GTX 16xx, Quadro RTX 5000 / 4000, Tesla T4, and all RTX 30, 40 and 50 cards. Having one of them in the same PC is fine: the tool only reads the TU102 cards.
+
+**Not sure what you have?** Just run it. The tool recognises the chip itself and tells you. Engineering samples often show up as "Graphics Device" or "Engineering Sample". If the tool says "no TU102" but you think your card is one, please open an issue. I'd love to hear about it.
 
 > Switching parts off is completely normal; it's how every GPU model is made and sold. Your card is fine. We only read how it was configured.
 
@@ -45,7 +63,7 @@ From my own 5 RTX 2080 Ti cards, details in [results/RESULTS.md](results/RESULTS
 
 - **The 2080 Ti stores its switched-off parts in the same kind of fuse records as the A100.**
 - **I've mapped where they are recorded.** I built the map from 2 cards, and it then predicted the other 3 cards exactly.
-- **Still missing:** a full-chip reference (Quadro RTX 8000/6000) to compare against, and more cards.
+- **Still missing:** a full-chip reference (any card from list 1 above) to compare against, and more cards.
 
 **Honest note:** this is research, not a ready unlock. Even with a perfect map, there is still a hardware lock to understand. I will publish whatever comes out, including a "no".
 
@@ -56,7 +74,7 @@ This project only works because people are willing to share. Any help counts, an
 - sending a fuse file from your card;
 - testing the stick or script on an unusual setup;
 - reviewing the code;
-- just passing this on to someone who owns a Quadro RTX 8000/6000 or Titan RTX.
+- just passing this on to someone who owns a card from list 1 (Quadro RTX 8000/6000, Titan RTX, Tesla T40 or a 12 GB 2080 Ti engineering sample).
 
 Everyone who contributes will be credited in the results and in any write-up. You choose how: your GitHub name, a nickname, or anonymously. You're not only helping me; you're helping the whole community understand what these cards can really do.
 
