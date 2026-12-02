@@ -59,11 +59,13 @@ Either way you get **one file, `SEND_THIS_FILE.txt`**. Post it as a [GitHub issu
 
 ## What I found so far
 
-From my own 5 RTX 2080 Ti cards, details in [results/RESULTS.md](results/RESULTS.md):
+8 dies so far, details in [results/RESULTS.md](results/RESULTS.md):
 
 - **The 2080 Ti stores its switched-off parts in the same kind of fuse records as the A100.**
-- **I've mapped where they are recorded.** I built the map from 2 cards, and it then predicted the other 3 cards exactly.
-- **Still missing:** a full-chip reference (any card from list 1 above) to compare against, and more cards.
+- **I've mapped where they are recorded.** I built the map from 2 of my cards, and it then predicted my other 3 exactly.
+- **First full-chip reference: a Quadro RTX 6000, thanks to [hashms0a](https://github.com/hashms0a).** It confirmed that the 2080 Ti's 12th memory channel is switched off by **exactly two fuse records**, and the full chip has neither of them.
+- **Two Tesla T10s, thanks to [pro100vald](https://github.com/pro100vald),** showed how whole memory blocks and GPCs are switched off. The map now explains every fuse bit on all 8 dies.
+- **Still wanted:** a **Titan RTX** (to tell GeForce-only bits from professional features) and a **12 GB 2080 Ti engineering sample**.
 
 **Honest note:** this is research, not a ready unlock. Even with a perfect map, there is still a hardware lock to understand. I will publish whatever comes out, including a "no".
 
