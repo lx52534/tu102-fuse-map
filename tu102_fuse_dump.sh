@@ -20,7 +20,7 @@
 #  License: GPL-2.0
 # =============================================================================
 set -euo pipefail
-VERSION=4
+VERSION=4.1
 MODE="run"; YES=0
 for a in "$@"; do case "$a" in --verify) MODE="--verify";; --yes) YES=1;; *) echo "unknown option $a"; exit 1;; esac; done
 
@@ -728,7 +728,7 @@ ok "built. Source sha256: $(sha256sum "$WORK/tu102_fuse_read.c" | cut -c1-16)…
 b "5/7  Self-check: every register write the compiled module can make"
 objdump -dr "$WORK/tu102_fuse_read.ko" > "$WORK/dis.txt"
 mapfile -t CALLS < <(grep -n "iowrite32\|pci_write_config_word" "$WORK/dis.txt" | cut -d: -f1)
-good=1; nio=0; ncfg=0
+good=1; nio=0; ncfg=0; naddr=0; nctrl=0
 for l in "${CALLS[@]}"; do
   ctx="$(sed -n "$((l-6)),$((l))p" "$WORK/dis.txt")"
   last="$(sed -n "${l}p" "$WORK/dis.txt")"
@@ -738,12 +738,20 @@ for l in "${CALLS[@]}"; do
     else warn "unrecognised config write:"; echo "$ctx"; good=0; fi
   else
     nio=$((nio+1))
-    if   grep -q "0x21004" <<<"$ctx"; then ok "write to 0x021004 FUSEADDR (row number / restore)"
-    elif grep -q "0x21000" <<<"$ctx" && grep -q 'mov    \$0x1,%edi' <<<"$ctx"; then ok "write of constant 1 to 0x021000 FUSECTRL (READ command)"
+    if   grep -q "0x21004" <<<"$ctx"; then naddr=$((naddr+1)); ok "write to 0x021004 FUSEADDR (row number / restore)"
+    elif grep -q "0x21000" <<<"$ctx" && grep -q 'mov    \$0x1,%edi' <<<"$ctx"; then nctrl=$((nctrl+1)); ok "write of constant 1 to 0x021000 FUSECTRL (READ command)"
     else warn "unrecognised write site:"; echo "$ctx"; good=0; fi
   fi
 done
-[[ $nio -eq 3 && $ncfg -eq 2 ]] || { warn "expected 3 register + 2 config write sites, found $nio + $ncfg"; good=0; }
+# The source has 2 register writes (set_addr, cmd_read). The compiler may copy them into
+# several places: 3 sites with most kernels, 4 seen with gcc on AlmaLinux 9 (kernel 5.14).
+# Extra copies are fine because every site was recognised above. Fewer sites than this
+# would mean a write the check cannot see, so that still fails.
+if [[ $naddr -ge 2 && $nctrl -ge 1 && $nio -le 8 && $ncfg -eq 2 ]]; then
+  ok "write sites: $naddr x FUSEADDR, $nctrl x FUSECTRL, $ncfg x PCI command (copies made by the compiler are normal)"
+else
+  warn "unexpected number of write sites: FUSEADDR $naddr (want 2 or more), FUSECTRL $nctrl (want 1 or more), total $nio (want 8 or fewer), PCI config $ncfg (want 2)"; good=0
+fi
 grep -qE "writel|outl|outb|iowrite(8|16)|pci_write_config_(byte|dword)" "$WORK/dis.txt" && { warn "other write calls found"; good=0; }
 if [[ $good -eq 1 ]]; then ok "self-check passed: no other writes exist in the module"
 else

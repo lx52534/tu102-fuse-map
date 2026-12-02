@@ -20,7 +20,7 @@
 #  License: GPL-2.0
 # =============================================================================
 set -euo pipefail
-VERSION=4
+VERSION=4.1
 MODE="run"; YES=0
 for a in "$@"; do case "$a" in --verify) MODE="--verify";; --yes) YES=1;; *) echo "unknown option $a"; exit 1;; esac; done
 
