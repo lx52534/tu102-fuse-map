@@ -20,7 +20,7 @@
 #  License: GPL-2.0
 # =============================================================================
 set -euo pipefail
-VERSION=3
+VERSION=4
 MODE="run"; YES=0
 for a in "$@"; do case "$a" in --verify) MODE="--verify";; --yes) YES=1;; *) echo "unknown option $a"; exit 1;; esac; done
 
@@ -58,6 +58,9 @@ if [[ ${#GPUS[@]} -eq 0 ]]; then
   echo "   Nothing was installed or changed."
   echo "   This tool is for TU102 cards: RTX 2080 Ti, Titan RTX, Quadro RTX 6000/8000,"
   echo "   CMP 50HX, Tesla T10/T40. Thank you for wanting to help anyway!"
+  echo
+  echo "   If you think one of your cards IS a TU102 (for example an engineering sample),"
+  echo "   please open an issue and paste this screen: https://github.com/lx52534/tu102-fuse-map/issues"
   echo
   exit 0
 fi

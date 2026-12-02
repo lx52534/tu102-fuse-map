@@ -74,6 +74,9 @@ if [ -z "$GPUS" ]; then
   fi
   say "  Nothing was changed. This tool is for TU102 cards: RTX 2080 Ti, Titan RTX,"
   say "  Quadro RTX 6000/8000, CMP 50HX, Tesla T10/T40. Thank you for wanting to help!"
+  say "  If you think one of your cards IS a TU102 (for example an engineering sample),"
+  say "  please open an issue with a photo of this screen:"
+  say "  github.com/lx52534/tu102-fuse-map/issues"
   if [ -n "$USB" ]; then
     mkdir -p /mnt/usb/tu102_fuse_results
     { echo "No TU102 GPU found - nothing to send. PCI devices (address vendor device class):"
@@ -113,8 +116,9 @@ for g in $GPUS; do
   if grep -q "abort lock-differs" "$log"; then
     say "  This card's fuse write-lock is DIFFERENT from normal production cards."
     say "  That is rare and very valuable! Status registers are already saved."
-    say "  Also read the fuse rows (still only the READ command)? Press Y within 60 s."
-    if read -t 60 -n 1 -s k && [ "$k" = "y" -o "$k" = "Y" ]; then cp "$log" "$log.lockonly"; run_mod allow_unlocked=1; fi
+    say "  Also read the fuse rows (still only the READ command)?"
+    say "  Press Y for yes (waits up to 10 minutes; any other key = no)."
+    if read -t 600 -n 1 -s k && [ "$k" = "y" -o "$k" = "Y" ]; then cp "$log" "$log.lockonly"; run_mod allow_unlocked=1; fi
   fi
   sp=/sys/bus/pci/devices/$g
   { echo "pcie_link=$(cat $sp/current_link_speed 2>/dev/null) x$(cat $sp/current_link_width 2>/dev/null) (max $(cat $sp/max_link_speed 2>/dev/null) x$(cat $sp/max_link_width 2>/dev/null))"; } > "$info"
